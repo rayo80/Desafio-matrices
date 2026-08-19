@@ -30,6 +30,7 @@ func main() {
 	// Definición de Rutas
 	api := app.Group("/api")
 	api.Post("/factorize", qrHandler.FactorizeMatrix)
+	api.Post("/factorize-padded", qrHandler.FactorizePadded)
 
 	// Endpoint de comprobación de salud (Health check)
 	api.Get("/health", func(c *fiber.Ctx) error {

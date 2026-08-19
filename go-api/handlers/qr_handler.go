@@ -7,37 +7,36 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// QRHandler actúa como un "Controller" en NestJS
-type QRHandler struct {
-	qrService services.IQRService
+type QRHandler struct{}
+
+func NewQRHandler() *QRHandler {
+	return &QRHandler{}
 }
 
-// NewQRHandler inyecta la dependencia del servicio
-func NewQRHandler(service services.IQRService) *QRHandler {
-	return &QRHandler{
-		qrService: service,
-	}
-}
-
-// FactorizeMatrix es el endpoint HTTP (POST)
-func (h *QRHandler) FactorizeMatrix(c *fiber.Ctx) error {
-	var req models.FactorizeRequest
-
-	// Validar y parsear el JSON de entrada
+func (h *QRHandler) Factorize(c *fiber.Ctx) error {
+	var req models.MatrixRequest
 	if err := c.BodyParser(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Error al procesar el JSON de entrada. Asegúrate de enviar { \"matrix\": [[...]] }",
-		})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "JSON inválido"})
 	}
 
-	// Ejecutar la lógica de negocio a través del servicio inyectado
-	res, err := h.qrService.Factorize(&req)
+	res, err := services.ProcessMatrix(&req)
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
-		})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
 
-	// Retornar código 200 con el resultado
-	return c.Status(fiber.StatusOK).JSON(res)
+	return c.JSON(res)
+}
+
+func (h *QRHandler) FactorizePadded(c *fiber.Ctx) error {
+	var req models.MatrixRequest
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "JSON inválido"})
+	}
+
+	res, err := services.ProcessMatrixPadded(&req)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(res)
 }

@@ -1,28 +1,39 @@
-const statsService = require('../services/stats.service');
+const StatsService = require('../services/stats.service');
 
 class StatsController {
-    calculate(req, res) {
+    static calculateStatistics(req, res) {
         try {
-            const { q_matrix, r_matrix } = req.body;
+            const { type, q_matrix, r_matrix, l_matrix } = req.body;
 
-            // Validación de entrada
-            if (!q_matrix || !r_matrix) {
-                return res.status(400).json({ 
-                    error: "Faltan las matrices q_matrix o r_matrix en el cuerpo de la petición JSON." 
-                });
+            if (!q_matrix) {
+                return res.status(400).json({ error: "Falta q_matrix en la petición" });
             }
 
-            // Llamada al servicio
-            const stats = statsService.processMatrices(q_matrix, r_matrix);
+            const qStats = StatsService.processMatrix(q_matrix);
             
-            return res.status(200).json(stats);
-        } catch (error) {
-            return res.status(500).json({ 
-                error: "Error interno procesando las estadísticas.", 
-                details: error.message 
+            // Soporte dinámico para QR o LQ
+            let secondStats = null;
+            let secondKey = "";
+
+            if (type === 'LQ') {
+                if (!l_matrix) return res.status(400).json({ error: "Falta l_matrix para Factorización LQ" });
+                secondStats = StatsService.processMatrix(l_matrix);
+                secondKey = "l_stats";
+            } else {
+                if (!r_matrix) return res.status(400).json({ error: "Falta r_matrix para Factorización QR" });
+                secondStats = StatsService.processMatrix(r_matrix);
+                secondKey = "r_stats";
+            }
+
+            return res.json({
+                q_stats: qStats,
+                [secondKey]: secondStats
             });
+
+        } catch (error) {
+            return res.status(500).json({ error: error.message });
         }
     }
 }
 
-module.exports = new StatsController();
+module.exports = StatsController;

@@ -2,79 +2,121 @@ package services
 
 import (
 	"errors"
-
 	"interseguro/go-api/models"
 
 	"gonum.org/v1/gonum/mat"
 )
 
-// IQRService es la interfaz que define el contrato del servicio
-type IQRService interface {
-	Factorize(req *models.FactorizeRequest) (*models.FactorizeResponse, error)
-}
-
-// qrService es la implementación de la interfaz
-type qrService struct{}
-
-// NewQRService actúa como el constructor inyectable
-func NewQRService() IQRService {
-	return &qrService{}
-}
-
-// Factorize implementa la lógica central
-func (s *qrService) Factorize(req *models.FactorizeRequest) (*models.FactorizeResponse, error) {
+// Factorización Inteligente (Dinámica QR o LQ)
+func ProcessMatrix(req *models.MatrixRequest) (*models.FactorizeResponse, error) {
 	rows := len(req.Matrix)
 	if rows == 0 {
 		return nil, errors.New("la matriz no puede estar vacía")
 	}
 	cols := len(req.Matrix[0])
 
-	// 1. Validar que la matriz sea rectangular y válida
 	for _, row := range req.Matrix {
 		if len(row) != cols {
-			return nil, errors.New("todas las filas de la matriz deben tener la misma cantidad de columnas")
+			return nil, errors.New("la matriz debe ser rectangular o cuadrada")
 		}
 	}
 
-	if rows < cols {
-		return nil, errors.New("la matriz debe tener igual o mayor cantidad de filas que de columnas (m >= n) para procesar la Factorización QR. Para matrices anchas usa otro algoritmo")
-	}
-
-	// 2. Convertir el array 2D de Go a la estructura Dense de Gonum
 	data := make([]float64, 0, rows*cols)
 	for _, row := range req.Matrix {
 		data = append(data, row...)
 	}
+	mDense := mat.NewDense(rows, cols, data)
 
-	a := mat.NewDense(rows, cols, data)
+	if rows >= cols {
+		// MODO QR (Para matrices altas o cuadradas)
+		var qr mat.QR
+		qr.Factorize(mDense)
 
-	// 3. Ejecutar Factorización QR
+		var qDense mat.Dense
+		qr.QTo(&qDense)
+		var rDense mat.Dense
+		qr.RTo(&rDense)
+
+		qRows, qCols := qDense.Dims()
+		rRows, rCols := rDense.Dims()
+
+		return &models.FactorizeResponse{
+			Type:    "QR",
+			QMatrix: denseToSlice(&qDense, qRows, qCols),
+			RMatrix: denseToSlice(&rDense, rRows, rCols),
+		}, nil
+
+	} else {
+		// MODO LQ (Para matrices anchas)
+		var lq mat.LQ
+		lq.Factorize(mDense)
+
+		var lDense mat.Dense
+		lq.LTo(&lDense)
+		var qDense mat.Dense
+		lq.QTo(&qDense)
+
+		lRows, lCols := lDense.Dims()
+		qRows, qCols := qDense.Dims()
+
+		return &models.FactorizeResponse{
+			Type:    "LQ",
+			LMatrix: denseToSlice(&lDense, lRows, lCols),
+			QMatrix: denseToSlice(&qDense, qRows, qCols),
+		}, nil
+	}
+}
+
+// Hack de Relleno de Ceros (Fuerza Bruta)
+func ProcessMatrixPadded(req *models.MatrixRequest) (*models.FactorizeResponse, error) {
+	rows := len(req.Matrix)
+	if rows == 0 {
+		return nil, errors.New("matriz vacía")
+	}
+	cols := len(req.Matrix[0])
+
+	padRows := rows
+	if rows < cols {
+		padRows = cols // Rellenamos filas hasta que sea cuadrada
+	}
+
+	data := make([]float64, 0, padRows*cols)
+	for i := 0; i < padRows; i++ {
+		for j := 0; j < cols; j++ {
+			if i < rows {
+				data = append(data, req.Matrix[i][j])
+			} else {
+				data = append(data, 0.0) // Fila fantasma
+			}
+		}
+	}
+
+	mDense := mat.NewDense(padRows, cols, data)
 	var qr mat.QR
-	qr.Factorize(a)
+	qr.Factorize(mDense)
 
-	// 4. Extraer las matrices Q y R resultantes
-	var q mat.Dense
-	qr.QTo(&q) // Extrae la matriz ortogonal Q
+	var qDense mat.Dense
+	qr.QTo(&qDense)
+	var rDense mat.Dense
+	qr.RTo(&rDense)
 
-	var r mat.Dense
-	qr.RTo(&r) // Extrae la matriz triangular R
+	qRows, qCols := qDense.Dims()
+	rRows, rCols := rDense.Dims()
 
-	// 5. Devolver la respuesta en un formato JSON amigable
 	return &models.FactorizeResponse{
-		Q: denseToSlice(&q),
-		R: denseToSlice(&r),
+		Type:    "QR (Padded Hack)",
+		QMatrix: denseToSlice(&qDense, qRows, qCols),
+		RMatrix: denseToSlice(&rDense, rRows, rCols),
 	}, nil
 }
 
-// Helper para convertir la matriz de Gonum a array nativo de Go
-func denseToSlice(d *mat.Dense) [][]float64 {
-	r, c := d.Dims()
-	result := make([][]float64, r)
+func denseToSlice(m *mat.Dense, r, c int) [][]float64 {
+	slice := make([][]float64, r)
 	for i := 0; i < r; i++ {
-		result[i] = make([]float64, c)
+		slice[i] = make([]float64, c)
 		for j := 0; j < c; j++ {
-			result[i][j] = d.At(i, j)
+			slice[i][j] = m.At(i, j)
 		}
 	}
-	return result
+	return slice
 }

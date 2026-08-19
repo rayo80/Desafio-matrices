@@ -41,6 +41,8 @@ function App() {
     setMatrix(Array(rows).fill(0).map(() => Array(cols).fill(0)));
   };
 
+  const [useHack, setUseHack] = useState(false);
+
   // Orquestación de APIs
   const handleProcess = async () => {
     try {
@@ -48,18 +50,16 @@ function App() {
       setLoading(true);
       setResults(null);
       
-      // Convertir strings a números y validar explícitamente
       const numMatrix = matrix.map((row, i) => row.map((val, j) => {
-        if (val === '' || val === '-') return 0; // Permitir temporalmente vacío o signo menos
+        if (val === '' || val === '-') return 0;
         const num = Number(val);
-        if (isNaN(num)) {
-          throw new Error(`El valor '${val}' en la Fila ${i+1}, Columna ${j+1} no es un número válido.`);
-        }
+        if (isNaN(num)) throw new Error(`El valor '${val}' en la Fila ${i+1}, Columna ${j+1} no es un número.`);
         return num;
       }));
 
       // 1. API Go
-      const goRes = await fetch('http://localhost:3001/api/factorize', {
+      const endpoint = useHack ? '/api/factorize-padded' : '/api/factorize';
+      const goRes = await fetch(`http://localhost:3001${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ matrix: numMatrix })
@@ -84,7 +84,6 @@ function App() {
     }
   };
 
-  // Renderizador genérico de Matrices (Para Input y Resultados)
   const renderMatrix = (mat, isReadOnly = false) => {
     return (
       <div className="matrix-wrapper">
@@ -124,9 +123,7 @@ function App() {
             <button title="Agregar Fila" onClick={() => adjustSize(1, 0)}>+</button>
           </div>
           
-          <button className="clear-btn" onClick={clearMatrix} title="Limpiar matriz">
-            🧹
-          </button>
+          <button className="clear-btn" onClick={clearMatrix} title="Limpiar matriz">🧹</button>
           
           <div className="control-group">
             <button title="Quitar Columna" onClick={() => adjustSize(0, -1)}>-</button>
@@ -135,9 +132,16 @@ function App() {
           </div>
         </div>
 
-        <button className="process-btn" onClick={handleProcess} disabled={loading}>
-          {loading ? 'Calculando QR...' : 'Procesar Factorización QR'}
-        </button>
+        <div style={{display: 'flex', gap: '10px', flexDirection: 'column', width: '100%', maxWidth: '300px'}}>
+          <button className="process-btn" onClick={handleProcess} disabled={loading}>
+            {loading ? 'Calculando...' : 'Modo Dinámico (Inteligente)'}
+          </button>
+          
+          <label style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer', color: '#a0b0c0'}}>
+            <input type="checkbox" checked={useHack} onChange={(e) => setUseHack(e.target.checked)} />
+            Forzar Hack de Relleno (Zero-Padding)
+          </label>
+        </div>
 
         {error && <div className="error-box">{error}</div>}
       </div>
@@ -154,6 +158,25 @@ function App() {
 
         {results && (
           <div className="results-content">
+            <h2 style={{color: '#4a90e2', textAlign: 'center', borderBottom: '1px solid #333', paddingBottom: '10px'}}>
+               Resultado: Factorización {results.factorization.type}
+            </h2>
+
+            {/* Matriz L (Solo si es LQ) */}
+            {results.factorization.type === 'LQ' && (
+              <div className="result-section">
+                <h2 className="math-title">L =</h2>
+                {renderMatrix(results.factorization.l_matrix, true)}
+                <div className="stats-box">
+                  <p><strong>Máx:</strong> {results.stats.l_stats.max.toFixed(4)}</p>
+                  <p><strong>Mín:</strong> {results.stats.l_stats.min.toFixed(4)}</p>
+                  <p><strong>Prom:</strong> {results.stats.l_stats.average.toFixed(4)}</p>
+                  <p><strong>Suma:</strong> {results.stats.l_stats.sum.toFixed(4)}</p>
+                  <p><strong>Diagonal:</strong> {results.stats.l_stats.isDiagonal ? '✅ Sí' : '❌ No'}</p>
+                </div>
+              </div>
+            )}
+
             {/* Matriz Q */}
             <div className="result-section">
               <h2 className="math-title">Q =</h2>
@@ -167,18 +190,20 @@ function App() {
               </div>
             </div>
 
-            {/* Matriz R */}
-            <div className="result-section">
-              <h2 className="math-title">R =</h2>
-              {renderMatrix(results.factorization.r_matrix, true)}
-              <div className="stats-box">
-                <p><strong>Máx:</strong> {results.stats.r_stats.max.toFixed(4)}</p>
-                <p><strong>Mín:</strong> {results.stats.r_stats.min.toFixed(4)}</p>
-                <p><strong>Promedio:</strong> {results.stats.r_stats.average.toFixed(4)}</p>
-                <p><strong>Suma:</strong> {results.stats.r_stats.sum.toFixed(4)}</p>
-                <p><strong>Diagonal:</strong> {results.stats.r_stats.isDiagonal ? '✅ Sí' : '❌ No'}</p>
+            {/* Matriz R (Solo si no es LQ) */}
+            {results.factorization.type !== 'LQ' && (
+              <div className="result-section">
+                <h2 className="math-title">R =</h2>
+                {renderMatrix(results.factorization.r_matrix, true)}
+                <div className="stats-box">
+                  <p><strong>Máx:</strong> {results.stats.r_stats.max.toFixed(4)}</p>
+                  <p><strong>Mín:</strong> {results.stats.r_stats.min.toFixed(4)}</p>
+                  <p><strong>Prom:</strong> {results.stats.r_stats.average.toFixed(4)}</p>
+                  <p><strong>Suma:</strong> {results.stats.r_stats.sum.toFixed(4)}</p>
+                  <p><strong>Diagonal:</strong> {results.stats.r_stats.isDiagonal ? '✅ Sí' : '❌ No'}</p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
       </div>
