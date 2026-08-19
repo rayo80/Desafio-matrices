@@ -1,9 +1,10 @@
 package handlers
 
 import (
-	"github.com/gofiber/fiber/v2"
 	"interseguro/go-api/models"
 	"interseguro/go-api/services"
+
+	"github.com/gofiber/fiber/v2"
 )
 
 // QRHandler actúa como un "Controller" en NestJS

@@ -3,8 +3,9 @@ package services
 import (
 	"errors"
 
-	"gonum.org/v1/gonum/mat"
 	"interseguro/go-api/models"
+
+	"gonum.org/v1/gonum/mat"
 )
 
 // IQRService es la interfaz que define el contrato del servicio
@@ -20,7 +21,7 @@ func NewQRService() IQRService {
 	return &qrService{}
 }
 
-// Factorize implementa la lógica central de la prueba matemática
+// Factorize implementa la lógica central
 func (s *qrService) Factorize(req *models.FactorizeRequest) (*models.FactorizeResponse, error) {
 	rows := len(req.Matrix)
 	if rows == 0 {
@@ -40,9 +41,9 @@ func (s *qrService) Factorize(req *models.FactorizeRequest) (*models.FactorizeRe
 	for _, row := range req.Matrix {
 		data = append(data, row...)
 	}
-	
+
 	a := mat.NewDense(rows, cols, data)
-	
+
 	// 3. Ejecutar Factorización QR
 	var qr mat.QR
 	qr.Factorize(a)
