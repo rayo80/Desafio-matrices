@@ -11,23 +11,22 @@ class StatsController {
 
             const qStats = StatsService.processMatrix(q_matrix);
             
-            // Soporte dinámico para QR o LQ
-            let secondStats = null;
-            let secondKey = "";
+            // Contrato Estricto de API (Mejor soporte para TypeScript en Frontends)
+            let rStats = null;
+            let lStats = null;
 
             if (type === 'LQ') {
                 if (!l_matrix) return res.status(400).json({ error: "Falta l_matrix para Factorización LQ" });
-                secondStats = StatsService.processMatrix(l_matrix);
-                secondKey = "l_stats";
+                lStats = StatsService.processMatrix(l_matrix);
             } else {
                 if (!r_matrix) return res.status(400).json({ error: "Falta r_matrix para Factorización QR" });
-                secondStats = StatsService.processMatrix(r_matrix);
-                secondKey = "r_stats";
+                rStats = StatsService.processMatrix(r_matrix);
             }
 
             return res.json({
                 q_stats: qStats,
-                [secondKey]: secondStats
+                r_stats: rStats,
+                l_stats: lStats
             });
 
         } catch (error) {
