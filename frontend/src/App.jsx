@@ -35,10 +35,10 @@ function App() {
   const clearMatrix = () => setMatrix(Array(rows).fill(0).map(() => Array(cols).fill(0)));
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-dark text-white font-sans">
+    <div className="flex flex-col md:flex-row h-screen w-screen overflow-hidden bg-dark text-white font-sans">
       
-      {/* PANEL IZQUIERDO: INPUT (Ancho Fijo Ampliado) */}
-      <div className="w-[520px] min-w-[520px] p-10 border-r border-slate-800 flex flex-col items-center bg-dark overflow-y-auto">
+      {/* PANEL IZQUIERDO: INPUT */}
+      <div className="w-full md:w-[450px] lg:w-[520px] p-6 md:p-10 border-b md:border-b-0 md:border-r border-slate-800 flex flex-col items-center bg-dark overflow-y-auto flex-shrink-0">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-light mb-2">Reto Técnico TI</h1>
           <p className="text-slate-400">Matriz A:</p>
@@ -85,7 +85,7 @@ function App() {
       </div>
 
       {/* PANEL DERECHO: RESULTADOS (Toma el resto del espacio flexible) */}
-      <div className="flex-1 bg-panel p-10 overflow-y-auto">
+      <div className="flex-1 bg-panel p-6 md:p-10 overflow-y-auto">
         {!results && !loading && (
           <div className="h-full flex items-center justify-center text-slate-500 text-xl font-light">
             Esperando matriz...

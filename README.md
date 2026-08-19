@@ -4,10 +4,9 @@ Este proyecto es una solución de arquitectura moderna basada en microservicios 
 
 El repositorio consiste en tres capas de microservicios contenerizados y altamente desacoplados.
 
-## 🚀 Arquitectura del Proyecto
 
 1. **Backend Principal (Go - Puerto 3001)**
-   - API de altísimo rendimiento construida con **Fiber**.
+   - API construida con **Fiber**.
    - Encargada del cómputo matemático intensivo usando la librería científica **Gonum**.
    - Expone la lógica de Factorización matricial de manera dinámica.
 
@@ -35,7 +34,7 @@ Una vez levantado, la interfaz gráfica principal estará disponible en: **http:
 
 ---
 
-## 🧠 Decisiones de Arquitectura y Matemáticas Avanzadas
+## Decisiones de Arquitectura y Matemáticas Avanzadas
 
 Durante el desarrollo de esta prueba técnica, se tomaron decisiones orientadas al diseño de sistemas escalables (Big Data) más allá de un simple "código que funciona". Aquí detallo tres de ellas:
 
@@ -46,10 +45,10 @@ Geométricamente, la factorización estricta $A = QR$ está diseñada para matri
 * **El Modo Inteligente (La Arquitectura Principal):** Un sistema de producción real jamás utilizaría el relleno de ceros porque en matrices inmensas eso genera un colapso de Memoria RAM (OOM). Para mitigar esto, nuestra API de Go analiza dinámicamente las dimensiones: si $m \ge n$ computa **QR**, pero si detecta $m < n$ transita transparentemente a resolver la factorización **LQ** (optimizada para matrices anchas) y el Frontend muta su interfaz de manera fluida.
 
 ### 2. Extracción "Economy" (QR Reducida vs Completa)
-Si operamos en un dataset de Machine Learning muy alto (ej. 1,000,000 x 5), la factorización **QR Completa** exigiría crear una matriz $Q$ de tamaño 1,000,000 x 1,000,000 consumiendo Terabytes de memoria RAM. 
+Si operamos en un dataset muy alto (ej. 1,000,000 x 5), la factorización **QR Completa** exigiría crear una matriz $Q$ de tamaño 1,000,000 x 1,000,000 consumiendo Terabytes de memoria RAM. 
 
 Nuestro microservicio está optimizado para devolver el formato **Economy / QR Reducida**, extrayendo solamente los $N$ vectores base necesarios. Así, la API transfiere al cliente $Q_{red}$ ($m \times n$) y $R_{red}$ ($n \times n$), reduciendo drásticamente el peso del JSON payload y demostrando consideración por sistemas subdeterminados a gran escala.
 
 ### 3. Evitando la Sobreingeniería Frontend
 La interfaz se desarrolló intencionalmente con **React + Vite** y manejo de estado local simple (`useState`). Aunque tecnologías como Angular, Next.js, TypeScript o Redux/ContextAPI son potentes, para el contexto de un solo orquestador en una sola vista, habrían representado *Overengineering*. 
-Sin embargo, previendo la escalabilidad, se blindó el API en Node.js devolviendo contratos nulos en llaves estáticas (`{ r_stats: null, l_stats: {...} }`) preparándola perfectamente para ser consumida más adelante por tipados estrictos en TypeScript si la empresa lo requiriera.
+Sin embargo, previendo la escalabilidad, se blindó el API en Node.js devolviendo contratos nulos en llaves estáticas (`{ r_stats: null, l_stats: {...} }`) preparándola perfectamente para ser consumida más adelante por tipados estrictos en TypeScript.
