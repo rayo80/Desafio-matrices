@@ -37,13 +37,13 @@ func ProcessMatrix(req *models.MatrixRequest) (*models.FactorizeResponse, error)
 		var rDense mat.Dense
 		qr.RTo(&rDense)
 
-		qRows, qCols := qDense.Dims()
-		rRows, rCols := rDense.Dims()
-
+		// Modo Reducido (Economy QR):
+		// En lugar de usar la Q completa (m x m) y R (m x n),
+		// devolvemos la Q reducida (m x n) y R cuadrada (n x n).
 		return &models.FactorizeResponse{
 			Type:    "QR",
-			QMatrix: denseToSlice(&qDense, qRows, qCols),
-			RMatrix: denseToSlice(&rDense, rRows, rCols),
+			QMatrix: denseToSlice(&qDense, rows, cols),
+			RMatrix: denseToSlice(&rDense, cols, cols),
 		}, nil
 
 	} else {
@@ -56,13 +56,13 @@ func ProcessMatrix(req *models.MatrixRequest) (*models.FactorizeResponse, error)
 		var qDense mat.Dense
 		lq.QTo(&qDense)
 
-		lRows, lCols := lDense.Dims()
-		qRows, qCols := qDense.Dims()
-
+		// Modo Reducido (Economy LQ):
+		// En lugar de la L (m x n) y Q completa (n x n),
+		// devolvemos la L cuadrada (m x m) y Q reducida (m x n).
 		return &models.FactorizeResponse{
 			Type:    "LQ",
-			LMatrix: denseToSlice(&lDense, lRows, lCols),
-			QMatrix: denseToSlice(&qDense, qRows, qCols),
+			LMatrix: denseToSlice(&lDense, rows, rows),
+			QMatrix: denseToSlice(&qDense, rows, cols),
 		}, nil
 	}
 }
