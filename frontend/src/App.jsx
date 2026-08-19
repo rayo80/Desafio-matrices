@@ -48,8 +48,15 @@ function App() {
       setLoading(true);
       setResults(null);
       
-      // Convertir strings a números
-      const numMatrix = matrix.map(row => row.map(val => Number(val) || 0));
+      // Convertir strings a números y validar explícitamente
+      const numMatrix = matrix.map((row, i) => row.map((val, j) => {
+        if (val === '' || val === '-') return 0; // Permitir temporalmente vacío o signo menos
+        const num = Number(val);
+        if (isNaN(num)) {
+          throw new Error(`El valor '${val}' en la Fila ${i+1}, Columna ${j+1} no es un número válido.`);
+        }
+        return num;
+      }));
 
       // 1. API Go
       const goRes = await fetch('http://localhost:3001/api/factorize', {

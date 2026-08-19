@@ -36,6 +36,10 @@ func (s *qrService) Factorize(req *models.FactorizeRequest) (*models.FactorizeRe
 		}
 	}
 
+	if rows < cols {
+		return nil, errors.New("la matriz debe tener igual o mayor cantidad de filas que de columnas (m >= n) para procesar la Factorización QR. Para matrices anchas usa otro algoritmo")
+	}
+
 	// 2. Convertir el array 2D de Go a la estructura Dense de Gonum
 	data := make([]float64, 0, rows*cols)
 	for _, row := range req.Matrix {
