@@ -12,38 +12,27 @@ function App() {
   const [results, setResults] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [useHack, setUseHack] = useState(false);
 
-  // Actualizar una celda específica
   const updateCell = (r, c, value) => {
     const newMatrix = [...matrix];
     newMatrix[r][c] = value;
     setMatrix(newMatrix);
   };
 
-  // Ajustar tamaño de la matriz manteniendo los datos existentes
   const adjustSize = (rDelta, cDelta) => {
     const newRows = Math.max(1, rows + rDelta);
     const newCols = Math.max(1, cols + cDelta);
-    
     const newMatrix = Array(newRows).fill(0).map((_, i) => 
-      Array(newCols).fill(0).map((_, j) => {
-        return (i < rows && j < cols) ? (matrix[i][j] || 0) : 0;
-      })
+      Array(newCols).fill(0).map((_, j) => (i < rows && j < cols) ? (matrix[i][j] || 0) : 0)
     );
-    
     setRows(newRows);
     setCols(newCols);
     setMatrix(newMatrix);
   };
 
-  // Limpiar toda la matriz
-  const clearMatrix = () => {
-    setMatrix(Array(rows).fill(0).map(() => Array(cols).fill(0)));
-  };
+  const clearMatrix = () => setMatrix(Array(rows).fill(0).map(() => Array(cols).fill(0)));
 
-  const [useHack, setUseHack] = useState(false);
-
-  // Orquestación de APIs
   const handleProcess = async () => {
     try {
       setError('');
@@ -53,11 +42,10 @@ function App() {
       const numMatrix = matrix.map((row, i) => row.map((val, j) => {
         if (val === '' || val === '-') return 0;
         const num = Number(val);
-        if (isNaN(num)) throw new Error(`El valor '${val}' en la Fila ${i+1}, Columna ${j+1} no es un número.`);
+        if (isNaN(num)) throw new Error(`El valor '${val}' en la Fila ${i+1}, Columna ${j+1} no es válido.`);
         return num;
       }));
 
-      // 1. API Go
       const endpoint = useHack ? '/api/factorize-padded' : '/api/factorize';
       const goRes = await fetch(`http://localhost:3001${endpoint}`, {
         method: 'POST',
@@ -67,7 +55,6 @@ function App() {
       const goData = await goRes.json();
       if (!goRes.ok) throw new Error(`API Go: ${goData.error}`);
 
-      // 2. API Node
       const nodeRes = await fetch('http://localhost:3002/api/statistics', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -91,14 +78,19 @@ function App() {
         <div className="matrix-grid" style={{ gridTemplateColumns: `repeat(${mat[0].length}, 1fr)` }}>
           {mat.map((row, i) => 
             row.map((val, j) => (
-              <input 
-                key={`${i}-${j}`}
-                className="matrix-cell"
-                type="text"
-                value={isReadOnly ? Number(val).toFixed(4) : val}
-                readOnly={isReadOnly}
-                onChange={!isReadOnly ? (e) => updateCell(i, j, e.target.value) : undefined}
-              />
+              isReadOnly ? (
+                <div key={`${i}-${j}`} className="matrix-cell readonly-cell">
+                  {Number(val).toFixed(4)}
+                </div>
+              ) : (
+                <input 
+                  key={`${i}-${j}`}
+                  className="matrix-cell"
+                  type="text"
+                  value={val}
+                  onChange={(e) => updateCell(i, j, e.target.value)}
+                />
+              )
             ))
           )}
         </div>
@@ -111,8 +103,10 @@ function App() {
     <div className="app-layout">
       {/* PANEL IZQUIERDO: INPUT */}
       <div className="panel input-panel">
-        <h1 className="title">Reto Técnico TI</h1>
-        <p className="subtitle">Matriz A:</p>
+        <div>
+          <h1 className="title">Reto Técnico TI</h1>
+          <p className="subtitle">Matriz A:</p>
+        </div>
         
         {renderMatrix(matrix)}
 
@@ -132,14 +126,14 @@ function App() {
           </div>
         </div>
 
-        <div style={{display: 'flex', gap: '10px', flexDirection: 'column', width: '100%', maxWidth: '300px'}}>
+        <div style={{display: 'flex', gap: '15px', flexDirection: 'column', width: '100%', maxWidth: '350px'}}>
           <button className="process-btn" onClick={handleProcess} disabled={loading}>
-            {loading ? 'Calculando...' : 'Modo Dinámico (Inteligente)'}
+            {loading ? 'Calculando...' : 'Procesar Factorización'}
           </button>
           
-          <label style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer', color: '#a0b0c0'}}>
-            <input type="checkbox" checked={useHack} onChange={(e) => setUseHack(e.target.checked)} />
-            Forzar Hack de Relleno (Zero-Padding)
+          <label style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', cursor: 'pointer', color: '#a0b0c0', fontSize: '0.95rem'}}>
+            <input type="checkbox" style={{width: '18px', height: '18px', cursor: 'pointer'}} checked={useHack} onChange={(e) => setUseHack(e.target.checked)} />
+            Forzar Relleno con Ceros (Hack)
           </label>
         </div>
 
@@ -149,24 +143,24 @@ function App() {
       {/* PANEL DERECHO: RESULTADOS */}
       <div className="panel results-panel">
         {!results && !loading && (
-          <div className="empty-state">
-            Esperando matriz...
-          </div>
+          <div className="empty-state">Esperando matriz...</div>
         )}
         
         {loading && <div className="loading-state">Ejecutando Microservicios...</div>}
 
         {results && (
           <div className="results-content">
-            <h2 style={{color: '#4a90e2', textAlign: 'center', borderBottom: '1px solid #333', paddingBottom: '10px'}}>
-               Resultado: Factorización {results.factorization.type}
+            <h2 style={{color: '#4a90e2', textAlign: 'center', borderBottom: '1px solid #333', paddingBottom: '15px', fontSize: '1.5rem'}}>
+               Resultado Automático: {results.factorization.type}
             </h2>
 
-            {/* Matriz L (Solo si es LQ) */}
+            {/* Matriz L */}
             {results.factorization.type === 'LQ' && (
               <div className="result-section">
-                <h2 className="math-title">L =</h2>
-                {renderMatrix(results.factorization.l_matrix, true)}
+                <div className="math-row">
+                  <h2 className="math-title">L =</h2>
+                  {renderMatrix(results.factorization.l_matrix, true)}
+                </div>
                 <div className="stats-box">
                   <p><strong>Máx:</strong> {results.stats.l_stats.max.toFixed(4)}</p>
                   <p><strong>Mín:</strong> {results.stats.l_stats.min.toFixed(4)}</p>
@@ -179,8 +173,10 @@ function App() {
 
             {/* Matriz Q */}
             <div className="result-section">
-              <h2 className="math-title">Q =</h2>
-              {renderMatrix(results.factorization.q_matrix, true)}
+              <div className="math-row">
+                <h2 className="math-title">Q =</h2>
+                {renderMatrix(results.factorization.q_matrix, true)}
+              </div>
               <div className="stats-box">
                 <p><strong>Máx:</strong> {results.stats.q_stats.max.toFixed(4)}</p>
                 <p><strong>Mín:</strong> {results.stats.q_stats.min.toFixed(4)}</p>
@@ -190,11 +186,13 @@ function App() {
               </div>
             </div>
 
-            {/* Matriz R (Solo si no es LQ) */}
+            {/* Matriz R */}
             {results.factorization.type !== 'LQ' && (
               <div className="result-section">
-                <h2 className="math-title">R =</h2>
-                {renderMatrix(results.factorization.r_matrix, true)}
+                <div className="math-row">
+                  <h2 className="math-title">R =</h2>
+                  {renderMatrix(results.factorization.r_matrix, true)}
+                </div>
                 <div className="stats-box">
                   <p><strong>Máx:</strong> {results.stats.r_stats.max.toFixed(4)}</p>
                   <p><strong>Mín:</strong> {results.stats.r_stats.min.toFixed(4)}</p>
