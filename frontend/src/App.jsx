@@ -37,8 +37,8 @@ function App() {
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-dark text-white font-sans">
       
-      {/* PANEL IZQUIERDO: INPUT (Ancho Fijo) */}
-      <div className="w-[450px] min-w-[450px] p-10 border-r border-slate-800 flex flex-col items-center bg-dark overflow-y-auto">
+      {/* PANEL IZQUIERDO: INPUT (Ancho Fijo Ampliado) */}
+      <div className="w-[520px] min-w-[520px] p-10 border-r border-slate-800 flex flex-col items-center bg-dark overflow-y-auto">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-light mb-2">Reto Técnico TI</h1>
           <p className="text-slate-400">Matriz A:</p>
