@@ -9,7 +9,7 @@ class StatsController {
                 return res.status(400).json({ error: "Falta q_matrix en la petición" });
             }
 
-            const qStats = StatsService.processMatrix(q_matrix);
+            const qStats = StatsService.calculateStats(q_matrix);
             
             // Contrato Estricto de API (Mejor soporte para TypeScript en Frontends)
             let rStats = null;
@@ -17,10 +17,10 @@ class StatsController {
 
             if (type === 'LQ') {
                 if (!l_matrix) return res.status(400).json({ error: "Falta l_matrix para Factorización LQ" });
-                lStats = StatsService.processMatrix(l_matrix);
+                lStats = StatsService.calculateStats(l_matrix);
             } else {
                 if (!r_matrix) return res.status(400).json({ error: "Falta r_matrix para Factorización QR" });
-                rStats = StatsService.processMatrix(r_matrix);
+                rStats = StatsService.calculateStats(r_matrix);
             }
 
             return res.json({
