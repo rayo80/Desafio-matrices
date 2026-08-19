@@ -1,122 +1,182 @@
-import { useState } from 'react'
+import { useState } from 'react';
+import './App.css';
 
 function App() {
-  const [matrixInput, setMatrixInput] = useState('[\n  [12, -51, 4],\n  [6, 167, -68],\n  [-4, 24, -41]\n]')
-  const [results, setResults] = useState(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [rows, setRows] = useState(3);
+  const [cols, setCols] = useState(3);
+  const [matrix, setMatrix] = useState([
+    [12, -51, 4],
+    [6, 167, -68],
+    [-4, 24, -41]
+  ]);
+  const [results, setResults] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
+  // Actualizar una celda específica
+  const updateCell = (r, c, value) => {
+    const newMatrix = [...matrix];
+    newMatrix[r][c] = value;
+    setMatrix(newMatrix);
+  };
+
+  // Ajustar tamaño de la matriz manteniendo los datos existentes
+  const adjustSize = (rDelta, cDelta) => {
+    const newRows = Math.max(1, rows + rDelta);
+    const newCols = Math.max(1, cols + cDelta);
+    
+    const newMatrix = Array(newRows).fill(0).map((_, i) => 
+      Array(newCols).fill(0).map((_, j) => {
+        return (i < rows && j < cols) ? (matrix[i][j] || 0) : 0;
+      })
+    );
+    
+    setRows(newRows);
+    setCols(newCols);
+    setMatrix(newMatrix);
+  };
+
+  // Limpiar toda la matriz
+  const clearMatrix = () => {
+    setMatrix(Array(rows).fill(0).map(() => Array(cols).fill(0)));
+  };
+
+  // Orquestación de APIs
   const handleProcess = async () => {
     try {
-      setError('')
-      setLoading(true)
-      setResults(null)
+      setError('');
+      setLoading(true);
+      setResults(null);
       
-      // 1. Parsear el JSON del textarea
-      const parsedMatrix = JSON.parse(matrixInput)
+      // Convertir strings a números
+      const numMatrix = matrix.map(row => row.map(val => Number(val) || 0));
 
-      // 2. Llamar al API de Go (Puerto 3001) para la Factorización QR
+      // 1. API Go
       const goRes = await fetch('http://localhost:3001/api/factorize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ matrix: parsedMatrix })
-      })
-      
-      const goData = await goRes.json()
-      if (!goRes.ok) throw new Error(`Error en API Go: ${goData.error}`)
+        body: JSON.stringify({ matrix: numMatrix })
+      });
+      const goData = await goRes.json();
+      if (!goRes.ok) throw new Error(`API Go: ${goData.error}`);
 
-      // 3. Llamar al API de Node (Puerto 3002) enviando el resultado de Go
+      // 2. API Node
       const nodeRes = await fetch('http://localhost:3002/api/statistics', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(goData)
-      })
-      
-      const nodeData = await nodeRes.json()
-      if (!nodeRes.ok) throw new Error(`Error en API Node: ${nodeData.error}`)
+      });
+      const nodeData = await nodeRes.json();
+      if (!nodeRes.ok) throw new Error(`API Node: ${nodeData.error}`);
 
-      // 4. Guardar resultados para mostrar en UI
-      setResults({
-        original: parsedMatrix,
-        factorization: goData,
-        stats: nodeData
-      })
+      setResults({ factorization: goData, stats: nodeData });
     } catch (err) {
-        if (err instanceof SyntaxError) {
-            setError("JSON inválido. Revisa que los corchetes y las comas estén bien escritos.")
-        } else {
-            setError(err.message)
-        }
+      setError(err.message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
+
+  // Renderizador genérico de Matrices (Para Input y Resultados)
+  const renderMatrix = (mat, isReadOnly = false) => {
+    return (
+      <div className="matrix-wrapper">
+        <div className="matrix-bracket left-bracket"></div>
+        <div className="matrix-grid" style={{ gridTemplateColumns: `repeat(${mat[0].length}, 1fr)` }}>
+          {mat.map((row, i) => 
+            row.map((val, j) => (
+              <input 
+                key={`${i}-${j}`}
+                className="matrix-cell"
+                type="text"
+                value={isReadOnly ? Number(val).toFixed(4) : val}
+                readOnly={isReadOnly}
+                onChange={!isReadOnly ? (e) => updateCell(i, j, e.target.value) : undefined}
+              />
+            ))
+          )}
+        </div>
+        <div className="matrix-bracket right-bracket"></div>
+      </div>
+    );
+  };
 
   return (
-    <div style={{ padding: '2rem', fontFamily: 'system-ui, sans-serif', maxWidth: '1000px', margin: '0 auto' }}>
-      <h1>Reto Técnico - Orquestador Interseguro</h1>
-      <p>Frontend desarrollado en React consumiendo de forma independiente el API de Go y Node.js</p>
-      
-      <div style={{ marginBottom: '1rem' }}>
-        <h3>Ingresa tu matriz rectangular o cuadrada (Formato JSON)</h3>
-        <textarea 
-          rows={8} 
-          style={{ width: '100%', fontFamily: 'monospace', padding: '1rem', borderRadius: '8px' }}
-          value={matrixInput}
-          onChange={(e) => setMatrixInput(e.target.value)}
-        />
-      </div>
-      
-      <button 
-        onClick={handleProcess} 
-        disabled={loading} 
-        style={{ padding: '0.8rem 1.5rem', cursor: 'pointer', backgroundColor: '#0055ff', color: 'white', border: 'none', borderRadius: '5px', fontSize: '16px' }}
-      >
-        {loading ? 'Procesando en Microservicios...' : 'Ejecutar APIs Encadenadas'}
-      </button>
+    <div className="app-layout">
+      {/* PANEL IZQUIERDO: INPUT */}
+      <div className="panel input-panel">
+        <h1 className="title">Reto Técnico TI</h1>
+        <p className="subtitle">Matriz A:</p>
+        
+        {renderMatrix(matrix)}
 
-      {error && <p style={{ color: 'red', marginTop: '1rem', padding: '1rem', backgroundColor: '#ffe6e6' }}><b>Error:</b> {error}</p>}
-
-      {results && (
-        <div style={{ marginTop: '2rem', padding: '1.5rem', border: '1px solid #ddd', borderRadius: '8px' }}>
-          <h2>Resultados de la Ejecución</h2>
-          <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
-            
-            <div style={{ flex: 1, minWidth: '300px' }}>
-              <h3>Matriz Q (Ortogonal)</h3>
-              <pre style={{ backgroundColor: '#f4f4f4', padding: '1rem' }}>
-                {JSON.stringify(results.factorization.q_matrix, null, 2)}
-              </pre>
-              <h4>📊 Estadísticas de Q (Desde Node.js):</h4>
-              <ul style={{ lineHeight: '1.8' }}>
-                <li><b>Máximo:</b> {results.stats.q_stats.max}</li>
-                <li><b>Mínimo:</b> {results.stats.q_stats.min}</li>
-                <li><b>Promedio:</b> {results.stats.q_stats.average.toFixed(4)}</li>
-                <li><b>Suma:</b> {results.stats.q_stats.sum.toFixed(4)}</li>
-                <li><b>¿Es Diagonal?:</b> {results.stats.q_stats.isDiagonal ? '✅ Sí' : '❌ No'}</li>
-              </ul>
-            </div>
-
-            <div style={{ flex: 1, minWidth: '300px' }}>
-              <h3>Matriz R (Triangular Superior)</h3>
-              <pre style={{ backgroundColor: '#f4f4f4', padding: '1rem' }}>
-                {JSON.stringify(results.factorization.r_matrix, null, 2)}
-              </pre>
-              <h4>📊 Estadísticas de R (Desde Node.js):</h4>
-              <ul style={{ lineHeight: '1.8' }}>
-                <li><b>Máximo:</b> {results.stats.r_stats.max}</li>
-                <li><b>Mínimo:</b> {results.stats.r_stats.min}</li>
-                <li><b>Promedio:</b> {results.stats.r_stats.average.toFixed(4)}</li>
-                <li><b>Suma:</b> {results.stats.r_stats.sum.toFixed(4)}</li>
-                <li><b>¿Es Diagonal?:</b> {results.stats.r_stats.isDiagonal ? '✅ Sí' : '❌ No'}</li>
-              </ul>
-            </div>
-
+        <div className="controls">
+          <div className="control-group">
+            <button title="Quitar Fila" onClick={() => adjustSize(-1, 0)}>-</button>
+            <span>Filas</span>
+            <button title="Agregar Fila" onClick={() => adjustSize(1, 0)}>+</button>
+          </div>
+          
+          <button className="clear-btn" onClick={clearMatrix} title="Limpiar matriz">
+            🧹
+          </button>
+          
+          <div className="control-group">
+            <button title="Quitar Columna" onClick={() => adjustSize(0, -1)}>-</button>
+            <span>Cols</span>
+            <button title="Agregar Columna" onClick={() => adjustSize(0, 1)}>+</button>
           </div>
         </div>
-      )}
+
+        <button className="process-btn" onClick={handleProcess} disabled={loading}>
+          {loading ? 'Calculando QR...' : 'Procesar Factorización QR'}
+        </button>
+
+        {error && <div className="error-box">{error}</div>}
+      </div>
+
+      {/* PANEL DERECHO: RESULTADOS */}
+      <div className="panel results-panel">
+        {!results && !loading && (
+          <div className="empty-state">
+            Esperando matriz...
+          </div>
+        )}
+        
+        {loading && <div className="loading-state">Ejecutando Microservicios...</div>}
+
+        {results && (
+          <div className="results-content">
+            {/* Matriz Q */}
+            <div className="result-section">
+              <h2 className="math-title">Q =</h2>
+              {renderMatrix(results.factorization.q_matrix, true)}
+              <div className="stats-box">
+                <p><strong>Máx:</strong> {results.stats.q_stats.max.toFixed(4)}</p>
+                <p><strong>Mín:</strong> {results.stats.q_stats.min.toFixed(4)}</p>
+                <p><strong>Promedio:</strong> {results.stats.q_stats.average.toFixed(4)}</p>
+                <p><strong>Suma:</strong> {results.stats.q_stats.sum.toFixed(4)}</p>
+                <p><strong>Diagonal:</strong> {results.stats.q_stats.isDiagonal ? '✅ Sí' : '❌ No'}</p>
+              </div>
+            </div>
+
+            {/* Matriz R */}
+            <div className="result-section">
+              <h2 className="math-title">R =</h2>
+              {renderMatrix(results.factorization.r_matrix, true)}
+              <div className="stats-box">
+                <p><strong>Máx:</strong> {results.stats.r_stats.max.toFixed(4)}</p>
+                <p><strong>Mín:</strong> {results.stats.r_stats.min.toFixed(4)}</p>
+                <p><strong>Promedio:</strong> {results.stats.r_stats.average.toFixed(4)}</p>
+                <p><strong>Suma:</strong> {results.stats.r_stats.sum.toFixed(4)}</p>
+                <p><strong>Diagonal:</strong> {results.stats.r_stats.isDiagonal ? '✅ Sí' : '❌ No'}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
