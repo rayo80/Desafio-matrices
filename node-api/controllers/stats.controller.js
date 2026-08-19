@@ -1,7 +1,7 @@
 const StatsService = require('../services/stats.service');
 
 class StatsController {
-    static calculateStatistics(req, res) {
+    static calculate(req, res) {
         try {
             const { type, q_matrix, r_matrix, l_matrix } = req.body;
 
