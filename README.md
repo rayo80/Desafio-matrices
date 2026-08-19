@@ -36,7 +36,7 @@ Una vez levantado, la interfaz gráfica principal estará disponible en: **http:
 
 ## Decisiones de Arquitectura y Matemáticas Avanzadas
 
-Durante el desarrollo de esta prueba técnica, se tomaron decisiones orientadas al diseño de sistemas escalables (Big Data) más allá de un simple "código que funciona". Aquí detallo tres de ellas:
+Durante el desarrollo de esta prueba técnica, se tomaron decisiones orientadas al diseño de sistemas escalables. Aquí detallo tres de ellas:
 
 ### 1. Factorización Inteligente (QR vs LQ Dinámico)
 Geométricamente, la factorización estricta $A = QR$ está diseñada para matrices *Altas o Cuadradas* ($m \ge n$). Cuando se introduce una matriz ancha ($m < n$), las librerías matemáticas estrictas entran en pánico porque no hay suficientes grados de libertad espaciales para construir vectores ortogonales completos.
@@ -49,6 +49,6 @@ Si operamos en un dataset muy alto (ej. 1,000,000 x 5), la factorización **QR C
 
 Nuestro microservicio está optimizado para devolver el formato **Economy / QR Reducida**, extrayendo solamente los $N$ vectores base necesarios. Así, la API transfiere al cliente $Q_{red}$ ($m \times n$) y $R_{red}$ ($n \times n$), reduciendo drásticamente el peso del JSON payload y demostrando consideración por sistemas subdeterminados a gran escala.
 
-### 3. Evitando la Sobreingeniería Frontend
-La interfaz se desarrolló intencionalmente con **React + Vite** y manejo de estado local simple (`useState`). Aunque tecnologías como Angular, Next.js, TypeScript o Redux/ContextAPI son potentes, para el contexto de un solo orquestador en una sola vista, habrían representado *Overengineering*. 
-Sin embargo, previendo la escalabilidad, se blindó el API en Node.js devolviendo contratos nulos en llaves estáticas (`{ r_stats: null, l_stats: {...} }`) preparándola perfectamente para ser consumida más adelante por tipados estrictos en TypeScript.
+### 3. Arquitectura Frontend Ligera y Escalable
+La interfaz de usuario se construyó utilizando **React + Vite** junto con **Tailwind CSS**, priorizando un renderizado rápido y una experiencia de usuario fluida. El código se estructuró separando estrictamente la lógica de consumo de APIs (Custom Hooks) de la capa visual (Componentes puros). 
+Además, previendo la escalabilidad del sistema, se diseñó un contrato estricto y predecible en las respuestas de la API de Node.js (devolviendo llaves consistentes como `{ r_stats: null, l_stats: {...} }`). Esto deja al proyecto perfectamente preparado para una futura adopción de tipados estrictos con TypeScript si los requerimientos de la empresa así lo exigieran.
