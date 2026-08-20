@@ -28,7 +28,7 @@ La solución completa está dockerizada y orquestada, por lo que su levantamient
 
 ```bash
 # Iniciar todos los microservicios en segundo plano
-docker-compose up --build -d
+docker compose up --build -d
 ```
 Una vez levantado, la interfaz gráfica principal estará disponible en: **http://localhost:8080**
 

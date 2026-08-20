@@ -18,8 +18,11 @@ export const useFactorization = (matrix, useHack) => {
         return num;
       }));
 
+      const GO_API_URL = import.meta.env.VITE_GO_API_URL || 'http://localhost:3001';
+      const NODE_API_URL = import.meta.env.VITE_NODE_API_URL || 'http://localhost:3002';
+
       const endpoint = useHack ? '/api/factorize-padded' : '/api/factorize';
-      const goRes = await fetch(`http://localhost:3001${endpoint}`, {
+      const goRes = await fetch(`${GO_API_URL}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ matrix: numMatrix })
@@ -27,7 +30,7 @@ export const useFactorization = (matrix, useHack) => {
       const goData = await goRes.json();
       if (!goRes.ok) throw new Error(`API Go: ${goData.error}`);
 
-      const nodeRes = await fetch('http://localhost:3002/api/statistics', {
+      const nodeRes = await fetch(`${NODE_API_URL}/api/statistics`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(goData)
